@@ -33,6 +33,9 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
+      - name: Generate Android icons
+        run: npx @capacitor/assets generate --android
+
       - name: Build Debug APK
         working-directory: android
         run: |
