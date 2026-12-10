@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 
-// Referencia: Lunes 23 de noviembre de 2026 = Semana Tipo B (HO: Lun, Mar, Mié)
-const REF_MONDAY = new Date(2026, 10, 23); // Mes 10 = Noviembre (0-indexed)
+// Referencia base: Lunes 23 de noviembre de 2026 = Semana Tipo B (HO: Lun, Mar, Mié)
+const DEFAULT_REF_MONDAY = new Date(2026, 10, 23);
 
 const DAYS_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const DAYS_FULL = [
@@ -26,13 +26,6 @@ function getMonday(date) {
   return d;
 }
 
-function getWeekType(date) {
-  const monday = getMonday(date);
-  const diffMs = monday.getTime() - REF_MONDAY.getTime();
-  const diffWeeks = Math.round(diffMs / (7 * 24 * 60 * 60 * 1000));
-  return Math.abs(diffWeeks) % 2 === 0 ? "B" : "A";
-}
-
 function formatKey(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -47,14 +40,24 @@ function parseInputDate(dateStr) {
   return new Date(y, m - 1, d);
 }
 
-function getDayStatus(date, config, overrides) {
+function getWeekType(date, anchor) {
+  const monday = getMonday(date);
+  const anchorMonday = parseInputDate(anchor.mondayKey) || DEFAULT_REF_MONDAY;
+  const diffMs = monday.getTime() - anchorMonday.getTime();
+  const diffWeeks = Math.round(diffMs / (7 * 24 * 60 * 60 * 1000));
+  const isEven = Math.abs(diffWeeks) % 2 === 0;
+  if (anchor.type === "B") return isEven ? "B" : "A";
+  return isEven ? "A" : "B";
+}
+
+function getDayStatus(date, config, overrides, anchor) {
   const key = formatKey(date);
   if (overrides[key]) return overrides[key]; // "HO" | "OFICINA" | "LIBRE"
 
   const dayOfWeek = date.getDay(); // 0=Dom, 1=Lun ... 6=Sáb
   if (dayOfWeek === 0 || dayOfWeek === 6) return "FINDE";
 
-  const weekType = getWeekType(date);
+  const weekType = getWeekType(date, anchor);
   return config[weekType].includes(dayOfWeek) ? "HO" : "OFICINA";
 }
 
@@ -66,6 +69,12 @@ export default function App() {
   const [config, setConfig] = useState(() => {
     const saved = localStorage.getItem("ho_config_v1");
     return saved ? JSON.parse(saved) : DEFAULT_CONFIG;
+  });
+  const [anchor, setAnchor] = useState(() => {
+    const saved = localStorage.getItem("ho_anchor_v1");
+    return saved
+      ? JSON.parse(saved)
+      : { mondayKey: formatKey(DEFAULT_REF_MONDAY), type: "B" };
   });
   const [overrides, setOverrides] = useState(() => {
     const saved = localStorage.getItem("ho_overrides_v1");
@@ -80,11 +89,23 @@ export default function App() {
   }, [config]);
 
   useEffect(() => {
+    localStorage.setItem("ho_anchor_v1", JSON.stringify(anchor));
+  }, [anchor]);
+
+  useEffect(() => {
     localStorage.setItem("ho_overrides_v1", JSON.stringify(overrides));
   }, [overrides]);
 
-  const todayStatus = getDayStatus(today, config, overrides);
-  const todayWeekType = getWeekType(today);
+  const todayStatus = getDayStatus(today, config, overrides, anchor);
+  const todayWeekType = getWeekType(today, anchor);
+
+  const setCurrentWeekType = (newType) => {
+    const thisMonday = getMonday(today);
+    setAnchor({
+      mondayKey: formatKey(thisMonday),
+      type: newType,
+    });
+  };
 
   const statusMeta = {
     HO: {
@@ -122,9 +143,11 @@ export default function App() {
   // Resultado de búsqueda
   const searchedDate = parseInputDate(searchInput);
   const searchedStatus = searchedDate
-    ? getDayStatus(searchedDate, config, overrides)
+    ? getDayStatus(searchedDate, config, overrides, anchor)
     : null;
-  const searchedWeekType = searchedDate ? getWeekType(searchedDate) : null;
+  const searchedWeekType = searchedDate
+    ? getWeekType(searchedDate, anchor)
+    : null;
 
   const handleSearchChange = (e) => {
     const val = e.target.value;
@@ -447,6 +470,7 @@ export default function App() {
           padding: 16px;
           margin-bottom: 14px;
           border: 1.5px solid #F3D9FA;
+          box-shadow: 0 6px 18px rgba(155, 77, 202, 0.08);
         }
         .chip-row {
           display: flex;
@@ -469,6 +493,28 @@ export default function App() {
           border-color: #E58CB8;
           color: #8C255A;
         }
+        .week-toggle-row {
+          display: flex;
+          gap: 8px;
+          margin: 8px 0 14px;
+        }
+        .week-toggle-btn {
+          flex: 1;
+          padding: 9px 0;
+          border-radius: 12px;
+          border: 1.5px solid #EBD8F5;
+          background: #FAF7FC;
+          font-family: 'Montserrat', sans-serif;
+          font-size: 12px;
+          font-weight: 600;
+          color: #7A6985;
+          cursor: pointer;
+        }
+        .week-toggle-btn.active {
+          background: linear-gradient(135deg, #EC4899 0%, #A855F7 100%);
+          border-color: transparent;
+          color: #FFFFFF;
+        }
       `}</style>
 
       <div className="app-shell">
@@ -485,10 +531,25 @@ export default function App() {
         {showSettings && (
           <div className="settings-card">
             <div style={{ fontSize: 13, fontWeight: 700, color: "#5C3D6E" }}>
-              Días de Home Office por semana
+              ¿Qué tipo de semana es esta?
             </div>
             <div style={{ fontSize: 11, color: "#8C7A96", marginTop: 2 }}>
-              Referencia: semana del 23 nov 2026 = Tipo B
+              El resto del calendario se alterna automáticamente
+            </div>
+            <div className="week-toggle-row">
+              {["B", "A"].map((type) => (
+                <button
+                  key={type}
+                  className={`week-toggle-btn ${todayWeekType === type ? "active" : ""}`}
+                  onClick={() => setCurrentWeekType(type)}
+                >
+                  Esta semana es Tipo {type}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#5C3D6E", borderTop: "1px solid #F3D9FA", paddingTop: 12 }}>
+              Días de Home Office por semana
             </div>
 
             {["B", "A"].map((type) => (
@@ -591,7 +652,7 @@ export default function App() {
             {calendarCells.map((date, idx) => {
               if (!date) return <div key={`empty-${idx}`} />;
               const key = formatKey(date);
-              const status = getDayStatus(date, config, overrides);
+              const status = getDayStatus(date, config, overrides, anchor);
               const isToday = key === formatKey(today);
               const isSearched = key === highlightedKey;
               const hasOverride = Boolean(overrides[key]);
