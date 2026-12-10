@@ -196,28 +196,37 @@ export default function App() {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
 
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
+        * {
+          box-sizing: border-box;
+          -webkit-tap-highlight-color: transparent;
+        }
+        html, body, #root {
           margin: 0;
+          padding: 0;
+          width: 100%;
+          max-width: 100vw;
+          overflow-x: hidden;
           font-family: 'Montserrat', sans-serif;
           background: linear-gradient(180deg, #FFF5FA 0%, #F5F0FF 50%, #F0F9FF 100%);
           min-height: 100vh;
           color: #4A3B52;
         }
         .app-shell {
+          width: 100%;
           max-width: 440px;
           margin: 0 auto;
-          padding: 20px 16px 36px;
+          padding: max(16px, env(safe-area-inset-top)) 12px 32px;
         }
         .header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 16px;
+          gap: 8px;
+          margin-bottom: 14px;
         }
         .title {
           font-family: 'Playfair Display', serif;
-          font-size: 24px;
+          font-size: 22px;
           margin: 0;
           color: #5C3D6E;
         }
@@ -230,26 +239,30 @@ export default function App() {
           font-weight: 600;
           color: #7E57C2;
           cursor: pointer;
+          white-space: nowrap;
+          flex-shrink: 0;
           box-shadow: 0 4px 12px rgba(155, 77, 202, 0.08);
         }
         .hero-card {
-          border-radius: 26px;
-          padding: 22px 20px;
-          margin-bottom: 16px;
+          width: 100%;
+          border-radius: 24px;
+          padding: 20px 18px;
+          margin-bottom: 14px;
+          text-align: center;
           box-shadow: 0 10px 25px rgba(155, 77, 202, 0.12);
         }
         .week-pill {
           display: inline-block;
-          background: rgba(255, 255, 255, 0.75);
+          background: rgba(255, 255, 255, 0.78);
           padding: 4px 12px;
           border-radius: 999px;
           font-size: 12px;
           font-weight: 600;
-          margin-bottom: 10px;
+          margin-bottom: 8px;
         }
         .hero-status {
           font-family: 'Playfair Display', serif;
-          font-size: 28px;
+          font-size: 26px;
           margin: 4px 0;
         }
         .hero-sub {
@@ -258,10 +271,11 @@ export default function App() {
           opacity: 0.85;
         }
         .search-card {
+          width: 100%;
           background: rgba(255, 255, 255, 0.92);
           border-radius: 22px;
-          padding: 14px 16px;
-          margin-bottom: 16px;
+          padding: 14px;
+          margin-bottom: 14px;
           border: 1.5px solid #F3D9FA;
           box-shadow: 0 6px 18px rgba(155, 77, 202, 0.06);
         }
@@ -271,14 +285,18 @@ export default function App() {
           color: #5C3D6E;
           margin-bottom: 8px;
           display: block;
+          text-align: center;
         }
         .search-row {
           display: flex;
           gap: 8px;
           align-items: center;
+          width: 100%;
         }
         .date-input {
           flex: 1;
+          width: 100%;
+          min-width: 0;
           font-family: 'Montserrat', sans-serif;
           font-size: 13px;
           font-weight: 500;
@@ -301,6 +319,7 @@ export default function App() {
           font-weight: 600;
           color: #A63A72;
           cursor: pointer;
+          flex-shrink: 0;
         }
         .search-result {
           margin-top: 12px;
@@ -323,9 +342,10 @@ export default function App() {
           margin-top: 2px;
         }
         .cal-card {
-          background: rgba(255, 255, 255, 0.9);
-          border-radius: 26px;
-          padding: 18px 14px;
+          width: 100%;
+          background: rgba(255, 255, 255, 0.92);
+          border-radius: 24px;
+          padding: 16px 10px;
           box-shadow: 0 8px 24px rgba(126, 87, 194, 0.08);
           border: 1px solid #F6E6FF;
         }
@@ -333,12 +353,12 @@ export default function App() {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 14px;
+          margin-bottom: 12px;
           padding: 0 4px;
         }
         .cal-month {
           font-family: 'Playfair Display', serif;
-          font-size: 19px;
+          font-size: 18px;
           font-weight: 700;
           color: #5C3D6E;
         }
@@ -354,9 +374,10 @@ export default function App() {
         }
         .grid-7 {
           display: grid;
-          grid-template-columns: repeat(7, 1fr);
-          gap: 6px;
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+          gap: 4px;
           text-align: center;
+          width: 100%;
         }
         .dow {
           font-size: 11px;
@@ -365,13 +386,15 @@ export default function App() {
           padding-bottom: 6px;
         }
         .day-cell {
-          aspect-ratio: 1 / 1.08;
-          border-radius: 14px;
+          width: 100%;
+          min-width: 0;
+          aspect-ratio: 1 / 1.12;
+          border-radius: 12px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          font-size: 13px;
+          font-size: 12px;
           font-weight: 600;
           cursor: pointer;
           border: 2px solid transparent;
@@ -389,13 +412,13 @@ export default function App() {
         }
         .day-searched {
           border-color: #EC4899;
-          box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.25);
+          box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.25);
         }
-        .day-emoji { font-size: 11px; margin-top: 2px; }
+        .day-emoji { font-size: 11px; margin-top: 1px; line-height: 1; }
         .override-dot {
           position: absolute;
-          top: 4px;
-          right: 5px;
+          top: 3px;
+          right: 4px;
           width: 5px;
           height: 5px;
           border-radius: 50%;
@@ -404,7 +427,7 @@ export default function App() {
         .legend {
           display: flex;
           justify-content: center;
-          gap: 14px;
+          gap: 12px;
           margin-top: 14px;
           font-size: 11px;
           color: #7A6985;
@@ -414,13 +437,15 @@ export default function App() {
           text-align: center;
           font-size: 11px;
           color: #9A86A4;
-          margin-top: 10px;
+          margin-top: 8px;
+          line-height: 1.4;
         }
         .settings-card {
+          width: 100%;
           background: #FFFFFF;
           border-radius: 22px;
           padding: 16px;
-          margin-bottom: 16px;
+          margin-bottom: 14px;
           border: 1.5px solid #F3D9FA;
         }
         .chip-row {
